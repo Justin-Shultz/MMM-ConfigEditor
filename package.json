@@ -1,6 +1,6 @@
 {
   "name": "mmm-configeditor",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A settings page for MagicMirror\u00b2 that edits config.js in place: changes only what you edit, keeps comments, validates before saving, and backs up every change.",
   "main": "MMM-ConfigEditor.js",
   "type": "commonjs",

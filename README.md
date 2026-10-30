@@ -51,7 +51,7 @@ Add it to `config/config.js` (it needs no position):
 },
 ```
 
-Then open `http://<mirror-ip>:8080/MMM-ConfigEditor/`.
+Then open `http://<mirror-ip>:8080/settings` (or the full address, `http://<mirror-ip>:8080/MMM-ConfigEditor/`).
 
 To reach it from another device, MagicMirror must listen on the network and allow that device:
 
@@ -74,6 +74,7 @@ npm install --omit=dev
 | Option | Default | Description |
 |---|---|---|
 | `restart` | `"exit"` | What happens after a config.js save. `"exit"` quits MagicMirror so pm2, systemd or a kiosk loop starts it again with the new config. `"none"` only saves. Any other text is run as a shell command, e.g. `"pm2 restart MagicMirror"`. |
+| `shortcut` | `"/settings"` | A short address that redirects to the editor. Set your own, e.g. `"/admin"`, or `""` to turn it off. `/config` can't be used; MagicMirror needs it. |
 
 ## For module authors: dropdowns and help text
 

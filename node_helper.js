@@ -27,7 +27,7 @@ module.exports = NodeHelper.create({
 		this.configFile = process.env.MM_CONFIG_FILE ? path.resolve(this.root, process.env.MM_CONFIG_FILE) : path.join(this.root, "config", "config.js");
 		this.cssFile = path.resolve(this.root, global.config?.customCss || "config/custom.css");
 		this.backupDir = path.join(path.dirname(this.configFile), "backups");
-		this.options = { restart: "exit" };
+		this.options = { restart: "exit", shortcut: "/settings" };
 		this.registerRoutes();
 	},
 
@@ -49,6 +49,17 @@ module.exports = NodeHelper.create({
 				res.status(status).json({ error: error.message });
 			}
 		};
+
+		// Short address, e.g. /settings -> /MMM-ConfigEditor/. Checked per request because the
+		// option arrives from the browser after the routes are registered.
+		const reserved = new Set(["/", "/config", "/version", "/env", "/cors", "/startup", "/reload"]);
+		app.use((req, res, next) => {
+			const shortcut = String(this.options.shortcut || "").replace(/\/+$/, "").toLowerCase();
+			if (req.method !== "GET" || !shortcut.startsWith("/") || reserved.has(shortcut)) return next();
+			const requested = req.path.replace(/\/+$/, "").toLowerCase();
+			if (requested === shortcut) return res.redirect(302, `/${this.name}/`);
+			next();
+		});
 
 		app.get(`${base}/state`, handle(() => this.state()));
 		app.post(`${base}/apply`, json, handle((req) => this.apply(req.body?.ops || [], req.body?.restart !== false)));
