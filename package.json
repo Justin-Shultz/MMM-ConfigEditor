@@ -34,7 +34,7 @@
   "scripts": {
     "lint": "eslint",
     "lint:fix": "eslint --fix",
-    "test": "node --test test/config-source.test.js"
+    "test": "node --test test/*.test.js"
   },
   "engines": {
     "node": ">=20"

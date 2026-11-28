@@ -8,8 +8,7 @@
 	const API = `${location.pathname.replace(/\/+$/, "").replace(/\/index\.html$/, "")}/api`;
 	const $ = (id) => document.getElementById(id);
 
-	/* Choices for well-known settings. Modules can add their own in <module>/config-editor.json:
-	 *   { "someKey": { "enum": ["a", "b"], "help": "What it does" } } */
+	/* Choices for well-known settings. Modules can add hints through config.schema.json. */
 	const BUILTIN_HINTS = {
 		"": {
 			timeFormat: { enum: [12, 24] },
@@ -33,10 +32,8 @@
 			weatherProvider: { enum: ["openmeteo", "openweathermap", "weathergov", "weatherbit", "weatherapi", "pirateweather", "smhi", "yr", "envcanada", "ukmetofficedatahub", "buienradar", "fmi", "weatherflow"] }
 		},
 		"MMM-CalendarExt3": {
-			mode: { enum: ["week", "month", "day"] },
 			weeksInView: { help: "Number of weeks shown (week mode)" },
 			firstDayOfWeek: { enum: [0, 1, 2, 3, 4, 5, 6], help: "0 = Sunday, 1 = Monday" },
-			eventLayout: { enum: ["single-line", "two-line"] },
 			maxEventLines: { help: "Events per day; a list is per number of weeks: [default, 1 wk, 2 wk, …]" }
 		},
 		"MMM-MyScoreboard": {
@@ -215,8 +212,51 @@
 	}
 
 	function hintsFor (moduleName) {
+		const builtin = BUILTIN_HINTS[moduleName] || {};
 		const fromModule = state.installed.find((m) => m.name === moduleName)?.hints || {};
-		return { ...(BUILTIN_HINTS[moduleName] || {}), ...fromModule };
+		return mergeHints(builtin, fromModule);
+	}
+
+	function mergeHint (base, override) {
+		const object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+		const result = { ...base, ...override };
+		if (base.properties || override.properties) {
+			result.properties = mergeHints(object(base.properties), object(override.properties));
+		}
+		if (base.items || override.items) {
+			result.items = mergeHint(object(base.items), object(override.items));
+		}
+		if (Object.hasOwn(override, "enum") && !Object.hasOwn(override, "enumLabels")) delete result.enumLabels;
+		return result;
+	}
+
+	function mergeHints (base, override) {
+		const object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+		const result = {};
+		for (const key of new Set([...Object.keys(base), ...Object.keys(override)])) {
+			const baseHint = object(base[key]);
+			const overrideHint = object(override[key]);
+			result[key] = mergeHint(baseHint, overrideHint);
+		}
+		return result;
+	}
+
+	function hintSuggestions (hints) {
+		return Object.entries(hints).flatMap(([key, hint]) => {
+			if (!hint || typeof hint !== "object" || Array.isArray(hint)) return [];
+			if (Object.hasOwn(hint, "default")) return [[key, hint.default]];
+			if (hint.enum?.length) return [[key, hint.enum[0]]];
+			const blank = {
+				string: "",
+				number: 0,
+				integer: 0,
+				boolean: false,
+				array: [],
+				object: {}
+			};
+			if (hint.type === "array") return [[key, []]];
+			return Object.hasOwn(blank, hint.type) ? [[key, blank[hint.type]]] : [];
+		});
 	}
 
 	/* ---------------- rendering ---------------- */
@@ -320,19 +360,20 @@
 		const fillCard = async () => {
 			const defaults = await moduleDefaults(name);
 			const hints = hintsFor(name);
+			const suggestions = new Map([...hintSuggestions(hints), ...(defaults ? Object.entries(defaults) : [])]);
 			const parts = [];
 			// Module-level settings (header, classes, …) except the ones in the summary line.
 			parts.push(objectEditor(mod, path, {}, new Set(["module", "position", "disabled", "config"]), MODULE_LEVEL_KEYS.filter((k) => k !== "config").map((k) => [k, k === "classes" || k === "header" ? "" : null])));
 			const config = child(mod, "config");
 			parts.push(el("h3", { class: "muted", style: "font-size:0.9rem;margin:14px 0 6px" }, "config"));
 			if (config && config.kind === "object") {
-				parts.push(objectEditor(config, [...path, "config"], hints, null, defaults ? Object.entries(defaults) : null));
+				parts.push(objectEditor(config, [...path, "config"], hints, null, [...suggestions]));
 			} else if (config) {
 				parts.push(valueEditor(config, [...path, "config"], {}));
 			} else {
 				parts.push(el("button", { onclick: () => record({ op: "add", path, key: "config", value: { kind: "object", children: [] } }) }, "Add config"));
 			}
-			if (!defaults) parts.push(el("p", { class: "muted" }, "Couldn't read this module's default options, so only the settings already in config.js are listed."));
+			if (!defaults && !Object.keys(hints).length) parts.push(el("p", { class: "muted" }, "Couldn't read this module's default options or schema, so only the settings already in config.js are listed."));
 			body.replaceChildren(...parts);
 		};
 		if (card.open) fillCard();
@@ -395,13 +436,13 @@
 		return el("div", { class: "adder" }, keySelect, keyInput, typeSelect, addBtn);
 	}
 
-	function arrayEditor (node, path) {
+	function arrayEditor (node, path, hint) {
 		const box = el("div", { class: "nested" });
 		node.items.forEach((item, i) => {
 			const itemPath = [...path, i];
 			box.append(el("div", { class: "arr-item" },
 				el("span", { class: "idx" }, `${i + 1}.`),
-				el("div", { class: "val" }, valueEditor(item, itemPath, {})),
+				el("div", { class: "val" }, valueEditor(item, itemPath, hint?.items || {})),
 				el("button", { class: "icon", title: "Move up", disabled: i === 0, onclick: () => record({ op: "move", path, from: i, to: i - 1 }) }, "↑"),
 				el("button", { class: "icon", title: "Move down", disabled: i === node.items.length - 1, onclick: () => record({ op: "move", path, from: i, to: i + 1 }) }, "↓"),
 				el("button", { class: "icon danger", title: "Remove item", onclick: () => record({ op: "remove", path: itemPath }) }, "✕")
@@ -409,12 +450,19 @@
 		});
 		const sample = node.items[0];
 		const typeSelect = el("select", {}, ...["string", "number", "boolean", "object", "array", "code"].map((t) => el("option", { value: t }, t === "array" ? "list" : t)));
-		if (sample) typeSelect.value = sample.kind === "null" ? "string" : sample.kind;
+		const itemType = hint?.items?.type === "integer" ? "number" : hint?.items?.type;
+		const hasTypedItems = ["string", "number", "boolean", "object", "array"].includes(itemType);
+		if (hasTypedItems) typeSelect.value = itemType;
+		else if (sample) typeSelect.value = sample.kind === "null" ? "string" : sample.kind;
+		typeSelect.disabled = hasTypedItems;
 		box.append(el("div", { class: "adder" },
 			typeSelect,
 			el("button", { onclick: () => {
 				const kind = typeSelect.value;
-				const value = sample && sample.kind === kind ? blankLike(sample) : newValue(kind);
+				const value = Object.hasOwn(hint?.items || {}, "default") ? fromValue(hint.items.default)
+					: hint?.items?.enum?.length ? fromValue(hint.items.enum[0])
+						: hasTypedItems ? newValue(kind)
+							: sample && sample.kind === kind ? blankLike(sample) : newValue(kind);
 				record({ op: "append", path, value });
 			} }, "Add item")
 		));
@@ -424,21 +472,38 @@
 	function valueEditor (node, path, hint) {
 		const set = (value) => record({ op: "set", path, value });
 		if (hint?.enum && ["string", "number", "boolean"].includes(node.kind)) {
-			const options = [...hint.enum];
-			if (!options.some((o) => o === node.value)) options.unshift(node.value);
+			const options = hint.enum.map((value, index) => ({ value, label: hint.enumLabels?.[index] || String(value) }));
+			if (!options.some((option) => option.value === node.value)) options.unshift({ value: node.value, label: String(node.value) });
 			const select = el("select", { onchange: (e) => {
-				const v = options[Number(e.target.value)];
+				const v = options[Number(e.target.value)].value;
 				set(fromValue(v));
-			} }, ...options.map((o, i) => el("option", { value: i, selected: o === node.value }, String(o))));
+			} }, ...options.map((option, i) => el("option", { value: i, selected: option.value === node.value }, option.label)));
 			return select;
 		}
 		switch (node.kind) {
 			case "string":
-				return el("input", { type: "text", value: node.value, onchange: (e) => set({ kind: "string", value: e.target.value }) });
+				return el("input", {
+					type: "text",
+					value: node.value,
+					pattern: hint?.pattern,
+					minlength: hint?.minLength,
+					maxlength: hint?.maxLength,
+					onchange: (e) => {
+						if (!e.target.checkValidity()) {
+							e.target.reportValidity();
+							return;
+						}
+						set({ kind: "string", value: e.target.value });
+					}
+				});
 			case "number":
-				return el("input", { type: "number", step: "any", value: node.value, onchange: (e) => {
-					if (e.target.value === "" || Number.isNaN(Number(e.target.value))) return;
-					set({ kind: "number", value: Number(e.target.value) });
+				return el("input", { type: "number", step: hint?.type === "integer" ? "1" : hint?.multipleOf || "any", min: hint?.minimum, max: hint?.maximum, value: node.value, onchange: (e) => {
+					const value = Number(e.target.value);
+					if (e.target.value === "" || Number.isNaN(value) || !e.target.checkValidity()
+						|| (hint?.type === "integer" && !Number.isInteger(value))
+						|| (hint?.exclusiveMinimum !== undefined && value <= hint.exclusiveMinimum)
+						|| (hint?.exclusiveMaximum !== undefined && value >= hint.exclusiveMaximum)) return;
+					set({ kind: "number", value });
 				} });
 			case "boolean":
 				return el("input", { type: "checkbox", checked: node.value, onchange: (e) => set({ kind: "boolean", value: e.target.checked }) });
@@ -450,9 +515,9 @@
 				return multi ? el("textarea", { ...attrs, rows: Math.min(12, node.code.split("\n").length) }, node.code) : el("input", { ...attrs, value: node.code });
 			}
 			case "array":
-				return arrayEditor(node, path);
+				return arrayEditor(node, path, hint);
 			case "object":
-				return el("div", { class: "nested" }, objectEditor(node, path, {}, null, null));
+				return el("div", { class: "nested" }, objectEditor(node, path, hint?.properties || {}, null, hintSuggestions(hint?.properties || {})));
 			default:
 				return el("span", { class: "muted" }, "?");
 		}

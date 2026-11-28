@@ -1,3 +1,0 @@
-{
-  "restart": { "help": "\"exit\" (pm2 or kiosk loop restarts it), \"none\", or a shell command" }
-}

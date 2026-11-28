@@ -79,15 +79,30 @@ npm install --omit=dev
 ## For module authors: dropdowns and help text
 
 Without anything extra, your module's settings appear with text, number and on/off fields based on
-their values. To offer fixed choices or a short explanation, add `config-editor.json` to your module
-folder:
+their values. The editor reads `config.schema.json` as JSON Schema and recognizes `properties`,
+`type`, `enum`, `default`, `description`, `title`, numeric and string constraints, `items`,
+`$ref`, `allOf`, `oneOf` and `anyOf` with `const` values. Local references and compositions are
+resolved before hints are generated. Nullable type lists use the non-null type for editor controls.
+
+Add `config.schema.json` to your module folder. For example:
 
 ```json
 {
-	"interval": { "enum": ["30s", "1m", "5m"], "help": "How long each photo stays up" },
-	"units": { "enum": ["metric", "imperial"] }
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"type": "object",
+	"properties": {
+		"interval": {
+			"type": "string",
+			"enum": ["30s", "1m", "5m"],
+			"description": "How long each photo stays up"
+		},
+		"units": { "type": "string", "enum": ["metric", "imperial"] }
+	}
 }
 ```
+
+Validation keywords not listed above are not enforced by this editor.
+Runtime module defaults take precedence over schema defaults when both are available.
 
 Choices for a few common modules (clock, calendar, weather, MMM-CalendarExt3, MMM-MyScoreboard) are
 built in.
