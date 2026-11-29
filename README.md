@@ -101,6 +101,9 @@ Add `config.schema.json` to your module folder. For example:
 }
 ```
 
+`config-editor.json` remains supported as a deprecated fallback when `config.schema.json` is absent.
+Migrate to `config.schema.json`; when both files exist, the schema takes precedence.
+
 Validation keywords not listed above are not enforced by this editor.
 Runtime module defaults take precedence over schema defaults when both are available.
 

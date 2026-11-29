@@ -5,6 +5,11 @@
     "restart": {
       "type": "string",
       "description": "\"exit\" (pm2 or kiosk loop restarts it), \"none\", or a shell command"
+    },
+    "shortcut": {
+      "type": "string",
+      "default": "/settings",
+      "description": "Path that redirects to the editor. Set to an empty string to disable; /config is reserved."
     }
   }
 }

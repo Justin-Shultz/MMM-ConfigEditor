@@ -87,11 +87,38 @@ test("reads schema hints, including nested item properties", async (t) => {
 	});
 });
 
-test("ignores config-editor.json without a schema", async (t) => {
+test("documents the shortcut option in the module schema", () => {
+	const schema = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "config.schema.json"), "utf8"));
+	assert.deepStrictEqual(configHints.hintsFromSchema(schema).shortcut, {
+		type: "string",
+		default: "/settings",
+		help: "Path that redirects to the editor. Set to an empty string to disable; /config is reserved."
+	});
+});
+
+test("reads deprecated config-editor.json when schema is absent", async (t) => {
 	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "config-hints-legacy-"));
 	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
 	fs.writeFileSync(path.join(dir, "config-editor.json"), JSON.stringify({ mode: { enum: ["legacy"] } }));
-	assert.strictEqual(await configHints.readModuleHints(dir), null);
+	assert.deepStrictEqual(await configHints.readModuleHints(dir), { mode: { enum: ["legacy"] } });
+});
+
+test("reports invalid legacy hint roots", async (t) => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "config-hints-legacy-invalid-"));
+	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+	fs.writeFileSync(path.join(dir, "config-editor.json"), JSON.stringify(["not", "an", "object"]));
+	await assert.rejects(configHints.readModuleHints(dir), /config-editor\.json must contain an object/);
+});
+
+test("prefers schema when both schema formats exist", async (t) => {
+	const dir = fs.mkdtempSync(path.join(os.tmpdir(), "config-hints-precedence-"));
+	t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+	fs.writeFileSync(path.join(dir, "config.schema.json"), JSON.stringify({
+		type: "object",
+		properties: { mode: { type: "string", enum: ["schema"] } }
+	}));
+	fs.writeFileSync(path.join(dir, "config-editor.json"), JSON.stringify({ mode: { enum: ["legacy"] } }));
+	assert.deepStrictEqual(await configHints.readModuleHints(dir), { mode: { type: "string", enum: ["schema"] } });
 });
 
 test("reports malformed configuration hint files with their filename", async (t) => {
