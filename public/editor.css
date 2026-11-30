@@ -114,6 +114,8 @@ input.code, textarea.code { font-family: ui-monospace, "Cascadia Mono", Consolas
 .module-card.disabled .name { color: var(--muted); text-decoration: line-through; }
 .module-card .body { padding: 4px 14px 14px; border-top: 1px solid var(--line); }
 .module-card .tag { font-size: 0.8rem; color: var(--muted); }
+.module-card a.page-link { color: var(--accent); text-decoration: none; }
+.module-card a.page-link:hover { text-decoration: underline; }
 
 /* value tree */
 .obj { display: grid; grid-template-columns: minmax(120px, 220px) 1fr auto; gap: 6px 10px; align-items: start; }

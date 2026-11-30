@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+
+- Modules with their own page (`public/index.html`) now show an **Open page** link on their card.
+
 ## 1.2.0
 
 - Settings hints now come from `config.schema.json` (JSON Schema), the existing MagicMirror convention. Modules that ship one get dropdowns, descriptions and input checks automatically. Thanks @KristjanESPERANTO.

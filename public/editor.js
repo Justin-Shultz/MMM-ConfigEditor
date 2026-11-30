@@ -338,8 +338,10 @@
 		} });
 
 		const stop = (fn) => (e) => { e.preventDefault(); e.stopPropagation(); fn(); };
+		const page = state.installed.find((m) => m.name === name)?.page;
 		const summary = el("summary", {},
 			el("span", { class: "name" }, name),
+			page ? el("a", { class: "tag page-link", href: page, target: "_blank", rel: "noopener", title: `Open ${name}'s own page`, onclick: (e) => e.stopPropagation() }, "Open page ↗") : null,
 			positionSelect,
 			el("label", { class: "tag", onclick: (e) => e.stopPropagation() }, offBox, " off"),
 			el("button", { class: "icon", title: "Move up", disabled: index === 0, onclick: stop(() => record({ op: "move", path: ["modules"], from: index, to: index - 1 })) }, "↑"),

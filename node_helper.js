@@ -117,7 +117,9 @@ module.exports = NodeHelper.create({
 						name: e.name,
 						script: `${urlBase}/${e.name}/${e.name}.js`,
 						isDefault,
-						hints
+						hints,
+						// Modules with their own page (public/index.html) get a link on their card.
+						page: e.name !== this.name && fs.existsSync(path.join(dir, e.name, "public", "index.html")) ? `/${e.name}/` : null
 					});
 				}
 			}

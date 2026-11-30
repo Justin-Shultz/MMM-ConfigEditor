@@ -27,6 +27,8 @@ or lose comments. MMM-ConfigEditor works differently:
 
 - **Modules:** every module with its position, an off switch, move up/down, remove, module-level
   settings (header, classes, …) and its `config`. Add any installed module.
+- **Module pages:** modules that have their own page (a `public/index.html`, like a setup or
+  login page) get an **Open page** link on their card.
 - **General:** top-level settings (port, address, timeFormat, units, …).
 - **config.js / custom.css:** edit the files directly, with a check button.
 - **Backups:** restore any earlier version.
