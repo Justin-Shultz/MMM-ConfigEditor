@@ -14,6 +14,7 @@ const express = require("express");
 const NodeHelper = require("node_helper");
 const Log = require("logger");
 const source = require("./lib/config-source");
+const configHints = require("./lib/config-hints");
 
 const POSITIONS = [
 	"top_bar", "top_left", "top_center", "top_right", "upper_third", "middle_center", "lower_third",
@@ -28,6 +29,7 @@ module.exports = NodeHelper.create({
 		this.cssFile = path.resolve(this.root, global.config?.customCss || "config/custom.css");
 		this.backupDir = path.join(path.dirname(this.configFile), "backups");
 		this.options = { restart: "exit", shortcut: "/settings" };
+		this.hintWarnings = new Set();
 		this.registerRoutes();
 	},
 
@@ -101,12 +103,21 @@ module.exports = NodeHelper.create({
 			for (const e of entries) {
 				if (!e.isDirectory() || e.name.startsWith(".")) continue;
 				if (fs.existsSync(path.join(dir, e.name, `${e.name}.js`))) {
-					const hintsFile = path.join(dir, e.name, "config-editor.json");
+					let hints = null;
+					try {
+						hints = await configHints.readModuleHints(path.join(dir, e.name));
+					} catch (error) {
+						const warning = `${e.name}: ${error.message}`;
+						if (!this.hintWarnings.has(warning)) {
+							this.hintWarnings.add(warning);
+							Log.warn(`[${this.name}] Cannot load configuration hints for ${warning}`);
+						}
+					}
 					result.push({
 						name: e.name,
 						script: `${urlBase}/${e.name}/${e.name}.js`,
 						isDefault,
-						hints: fs.existsSync(hintsFile) ? JSON.parse(await fsp.readFile(hintsFile, "utf8").catch(() => "{}")) : null
+						hints
 					});
 				}
 			}
