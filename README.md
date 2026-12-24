@@ -42,6 +42,8 @@ cd MMM-ConfigEditor
 npm install
 ```
 
+## Configuration
+
 Add it to `config/config.js` (it needs no position):
 
 ```js
@@ -134,7 +136,7 @@ npm test
 
 ## License
 
-MIT
+This project is licensed under the MIT License - see the [LICENSE](LICENSE.md) file for details.
 
 ---
 

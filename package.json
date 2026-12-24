@@ -6,12 +6,12 @@
   "type": "commonjs",
   "license": "MIT",
   "dependencies": {
-    "acorn": "^8.14.0"
+    "acorn": "^8.19.2"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "eslint": "^10.13.0",
-    "globals": "^17.13.0"
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0"
   },
   "keywords": [
     "MagicMirror",
